@@ -1,12 +1,13 @@
 # Findings and Interpretation
 
-**Course/NetID:** [fill in, e.g. "ACC 625, jsmith22"]
+**Course/NetID:** "ACC 425, csortoga"
 
 This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, the CSVs, and the charts are the computed half of this lab; this file is the judgment half. Replace every bracketed placeholder below with your actual answer. A few sentences per item is normally enough.
 
 ## Part 2 — Logins by day of week
 
-[Does the day-of-week pattern make sense? Does the chart make anything easier to see than the numbers alone?]
+[day-of-week pattern make sense? Does the chart make anything easier to see than the numbers alone?]Does the 
+total login attempts were 1,292,180, failed login attempts 19.85%, and yes, it makes sense; it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68. 
 
 ## Part 3 — The failure-rate list
 
