@@ -6,8 +6,7 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 
 ## Part 2 — Logins by day of week
 
-[Does the day-of-week pattern make sense? Does the chart make anything easier to see than the numbers alone?]
-total login attempts were 1,292,180, failed login attempts 19.85%, and yes, it makes sense; it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68.
+Total login attempts were 1,292,180; failed login attempts were 19.85%, and yes, it makes sense: it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68.
 
 ## Part 3 — The failure-rate list
 
