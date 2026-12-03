@@ -7,6 +7,10 @@ so never edit it by hand.
 
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")  # write PNGs without needing a display
+import matplotlib.pyplot as plt
 import pandas as pd
 
 COURSE = "425"
@@ -17,6 +21,15 @@ DATA = ROOT / "data"
 LOG_FILE = DATA / "login_log.csv.gz"
 EMP_FILE = DATA / "employee_data.csv"
 FACTS_FILE = ROOT / "FACTS.md"
+CHARTS = ROOT / "charts"
+
+DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+# Chart styling: one series, so one hue and no legend.
+BAR_COLOR = "#257de0"
+TEXT_PRIMARY = "#191919"
+TEXT_SECONDARY = "#666666"
+GRID_COLOR = "#e5e5e5"
 
 
 def load_data():
@@ -24,6 +37,79 @@ def load_data():
     log = pd.read_csv(LOG_FILE)
     emp = pd.read_csv(EMP_FILE)
     return log, emp
+
+
+def part2_basic_stats(log, emp):
+    """Part 2: totals, failure rate, day-of-week pattern, attempts per active employee-day."""
+    lines = ["## Part 2 — Basic login statistics", ""]
+
+    # a. Total login attempts
+    total = len(log)
+    lines.append(f"**a. Total login attempts:** {total:,}")
+    lines.append("")
+
+    # b. Percentage of logins that failed
+    failures = (log["LoginSuccess"] == "Failure").sum()
+    fail_pct = round(failures / total * 100, 2)
+    lines.append(f"**b. Failed logins:** {failures:,} of {total:,} = **{fail_pct:.2f}%**")
+    lines.append("")
+
+    # c. Login attempts by day of week
+    dow = pd.to_datetime(log["Date"]).dt.day_name()
+    by_day = dow.value_counts().reindex(DAY_ORDER, fill_value=0)
+    lines.append("**c. Login attempts by day of week:**")
+    lines.append("")
+    lines.append("| Day | Attempts | Share of all attempts |")
+    lines.append("|---|---:|---:|")
+    for day, n in by_day.items():
+        lines.append(f"| {day} | {n:,} | {n / total * 100:.2f}% |")
+    lines.append("")
+
+    chart_path = chart_by_day_of_week(by_day)
+    lines.append(f"![Login attempts by day of week]({chart_path.relative_to(ROOT).as_posix()})")
+    lines.append("")
+
+    # d. Average attempts per employee per active day.
+    # An "active day" is a (UserName, Date) pair with at least one attempt.
+    # Only usernames in employee_data.csv count as employees.
+    emp_log = log[log["UserName"].isin(emp["UserName"])]
+    active_days = emp_log.groupby(["UserName", "Date"]).size()
+    avg_per_day = round(len(emp_log) / len(active_days), 2)
+    lines.append(
+        "**d. Average login attempts per employee per active day:** "
+        f"**{avg_per_day:.2f}**"
+    )
+    lines.append("")
+    lines.append(
+        f"Method: {len(emp_log):,} attempts by employees ÷ {len(active_days):,} "
+        "employee-days with at least one attempt. Usernames not in the employee "
+        f"file ({len(log) - len(emp_log):,} attempts) are excluded."
+    )
+    lines.append("")
+    return lines
+
+
+def chart_by_day_of_week(by_day):
+    """Bar chart of attempts per weekday; returns the PNG path."""
+    CHARTS.mkdir(exist_ok=True)
+    path = CHARTS / "logins_by_day_of_week.png"
+
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=150)
+    ax.bar([d[:3] for d in by_day.index], by_day.values, color=BAR_COLOR, width=0.6)
+    ax.set_title("Login attempts by day of week", loc="left", color=TEXT_PRIMARY, fontsize=13)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.grid(axis="y", color=GRID_COLOR, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(TEXT_SECONDARY)
+    ax.tick_params(colors=TEXT_SECONDARY, length=0)
+    for x, v in enumerate(by_day.values):
+        ax.text(x, v, f"{v:,}", ha="center", va="bottom", fontsize=8, color=TEXT_SECONDARY)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
 
 
 def main():
@@ -42,6 +128,7 @@ def main():
         f"- Employees: {len(emp):,}",
         "",
     ]
+    lines += part2_basic_stats(log, emp)
     FACTS_FILE.write_text("\n".join(lines))
     print(f"Wrote {FACTS_FILE.name}")
 
