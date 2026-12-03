@@ -157,3 +157,41 @@ Failures by country:
 | Denmark | 1 |
 | Philippines | 1 |
 | Vietnam | 1 |
+
+## Part 4 — Data integrity
+
+LogEntry runs from 5,042,020 to 6,334,638 (1,292,619 numbers expected, 1,292,180 present).
+
+**Missing LogEntry numbers: 439**, in 418 gaps of 1–3 numbers each. Full list saved to [`missing_log_entries.csv`](missing_log_entries.csv).
+
+The gaps fall on only **13 dates**:
+
+| Date | GapBlocks | MissingEntries | FirstGapTime | LastGapTime |
+|---|---|---|---|---|
+| 2022-05-28 | 34 | 36 | 11:59:03 | 20:27:41 |
+| 2022-05-30 | 1 | 1 | 15:06:30 | 15:06:30 |
+| 2022-05-31 | 19 | 20 | 11:52:16 | 15:16:33 |
+| 2022-06-01 | 53 | 56 | 11:50:34 | 23:44:36 |
+| 2022-06-02 | 32 | 32 | 11:52:09 | 18:52:00 |
+| 2022-06-07 | 31 | 32 | 11:54:44 | 19:00:00 |
+| 2022-08-02 | 24 | 24 | 11:49:19 | 17:13:45 |
+| 2022-08-03 | 42 | 44 | 11:58:49 | 21:29:07 |
+| 2022-08-04 | 58 | 63 | 11:51:15 | 23:47:45 |
+| 2022-08-05 | 11 | 12 | 11:57:09 | 13:43:50 |
+| 2022-08-06 | 15 | 16 | 11:56:52 | 15:04:17 |
+| 2022-08-08 | 57 | 59 | 11:57:48 | 23:57:23 |
+| 2022-08-09 | 41 | 44 | 11:49:52 | 20:59:02 |
+
+### Whose records are missing
+
+Test: for every username, check whether it appears in the log on any of the 13 gap dates.
+
+Usernames with logins in the data but **none on any gap date**: `DSketch54`
+
+**`DSketch54` — David Sketch, still employed:**
+
+- Active on 122 days (2022-05-04 to 2022-11-30), 4,213 attempts; active on 73.9% of weekdays.
+- On active days: median 32.0 attempts per day (mean 34.53).
+- First attempt of the day is always between 11:48:47 and 12:08:10 (median 11:52:07).
+- Gap dates: average 33.77 missing entries per date, and the first gap each day falls between 11:49:19 and 15:06:30.
+- Appearances on the 13 gap dates: **0**. Chance of missing 13 given days by accident at that activity rate is roughly 2.7e-08.

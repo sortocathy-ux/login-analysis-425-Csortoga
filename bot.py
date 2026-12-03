@@ -23,6 +23,7 @@ EMP_FILE = DATA / "employee_data.csv"
 FACTS_FILE = ROOT / "FACTS.md"
 EMP_LOGINS_FILE = ROOT / "employee_logins.csv"
 POST_TERM_FILE = ROOT / "post_termination_logins.csv"
+MISSING_FILE = ROOT / "missing_log_entries.csv"
 AS_OF_DATE = pd.Timestamp("2022-12-01")
 INACTIVE_DAYS = 30
 CHARTS = ROOT / "charts"
@@ -326,6 +327,95 @@ def part3_non_employee(log, emp):
     return lines
 
 
+def part4_missing_entries(log):
+    """Find gaps in LogEntry and save every missing number."""
+    ids = log["LogEntry"].sort_values()
+    expected = pd.RangeIndex(ids.iloc[0], ids.iloc[-1] + 1)
+    missing = expected.difference(pd.Index(ids))
+    pd.DataFrame({"LogEntry": missing}).to_csv(MISSING_FILE, index=False)
+
+    # Each gap sits between two existing rows; the row just before it dates it.
+    srt = log.sort_values("LogEntry").reset_index(drop=True)
+    srt["GapAfter"] = srt["LogEntry"].shift(-1) - srt["LogEntry"] - 1
+    gaps = srt[srt["GapAfter"] > 0]
+    by_day = (
+        gaps.groupby("Date")
+        .agg(GapBlocks=("GapAfter", "size"), MissingEntries=("GapAfter", "sum"),
+             FirstGapTime=("LoginTime", "min"), LastGapTime=("LoginTime", "max"))
+        .reset_index()
+    )
+    by_day["MissingEntries"] = by_day["MissingEntries"].astype(int)
+
+    lines = [
+        "## Part 4 — Data integrity",
+        "",
+        f"LogEntry runs from {expected[0]:,} to {expected[-1]:,} "
+        f"({len(expected):,} numbers expected, {len(ids):,} present).",
+        "",
+        f"**Missing LogEntry numbers: {len(missing):,}**, in {len(gaps)} gaps of 1–"
+        f"{int(gaps['GapAfter'].max())} numbers each. Full list saved to "
+        f"[`{MISSING_FILE.name}`]({MISSING_FILE.name}).",
+        "",
+        f"The gaps fall on only **{len(by_day)} dates**:",
+        "",
+    ]
+    lines += md_table(by_day)
+    lines.append("")
+    return lines, set(by_day["Date"]), by_day
+
+
+def part4_who_deleted(log, emp, gap_dates, gap_by_day):
+    """Evidence for whose records were removed.
+
+    Approach: if records were deleted, the person they belonged to should be
+    missing from the log on exactly the gap dates. For every username, count
+    how many gap dates they appear on, and look for regular users who appear
+    on none of them.
+    """
+    days_by_user = log.groupby("UserName")["Date"].apply(set)
+    absent = [u for u, days in days_by_user.items() if not (days & gap_dates)]
+
+    lines = [
+        "### Whose records are missing",
+        "",
+        "Test: for every username, check whether it appears in the log on any of the "
+        f"{len(gap_dates)} gap dates.",
+        "",
+        f"Usernames with logins in the data but **none on any gap date**: "
+        + (", ".join(f"`{u}`" for u in absent) if absent else "none"),
+        "",
+    ]
+    for user in absent:
+        u = log[log["UserName"] == user]
+        info = emp[emp["UserName"] == user]
+        name = info["EmployeeName"].iloc[0] if len(info) else "(not in employee file)"
+        end = info["EndDate"].iloc[0] if len(info) else pd.NaT
+        status = "still employed" if pd.isna(end) else f"terminated {end:%Y-%m-%d}"
+        per_day = u.groupby("Date").size()
+        first_times = pd.to_timedelta(u.groupby("Date")["LoginTime"].min())
+        weekdays = log.loc[log["LoginDate"].dt.dayofweek < 5, "Date"].unique()
+        wk_rate = len(set(weekdays) & set(u["Date"])) / len(weekdays)
+        fmt = lambda td: str(td).split()[-1].split(".")[0]
+        lines += [
+            f"**`{user}` — {name}, {status}:**",
+            "",
+            f"- Active on {per_day.size} days ({u['Date'].min()} to {u['Date'].max()}), "
+            f"{len(u):,} attempts; active on {wk_rate * 100:.1f}% of weekdays.",
+            f"- On active days: median {per_day.median():.1f} attempts per day "
+            f"(mean {per_day.mean():.2f}).",
+            f"- First attempt of the day is always between {fmt(first_times.min())} and "
+            f"{fmt(first_times.max())} (median {fmt(first_times.median())}).",
+            f"- Gap dates: average {gap_by_day['MissingEntries'].mean():.2f} missing entries "
+            f"per date, and the first gap each day falls between "
+            f"{gap_by_day['FirstGapTime'].min()} and {gap_by_day['FirstGapTime'].max()}.",
+            f"- Appearances on the {len(gap_dates)} gap dates: **0**. Chance of missing "
+            f"{len(gap_dates)} given days by accident at that activity rate is roughly "
+            f"{(1 - wk_rate) ** len(gap_dates):.1e}.",
+            "",
+        ]
+    return lines
+
+
 def main():
     log, emp = load_data()
 
@@ -348,6 +438,9 @@ def main():
     lines += part3_post_termination(log, emp)
     lines += part3_inactive(log, emp)
     lines += part3_non_employee(log, emp)
+    p4, gap_dates, gap_by_day = part4_missing_entries(log)
+    lines += p4
+    lines += part4_who_deleted(log, emp, gap_dates, gap_by_day)
     FACTS_FILE.write_text("\n".join(lines))
     print(f"Wrote {FACTS_FILE.name}")
 
