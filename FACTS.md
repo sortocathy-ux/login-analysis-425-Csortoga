@@ -202,11 +202,45 @@ Usernames with logins in the data but **none on any gap date**: `DSketch54`
 
 Saved to [`holiday_summary.csv`](holiday_summary.csv).
 
-| Holiday | Date | Weekday | ActualLogins | SuccessfulLogins | FailedLogins | UniqueUsers | BaselineAvgLogins | BaselineDays | BaselineMin | BaselineMax | ActualVsBaselinePct |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Memorial Day | 2022-05-30 | Monday | 164 | 134 | 30 | 114 | 8094.82 | 28 | 7448 | 8816 | 2.03 |
-| Independence Day | 2022-07-04 | Monday | 8533 | 75 | 8458 | 73 | 8094.82 | 28 | 7448 | 8816 | 105.41 |
-| Labor Day | 2022-09-05 | Monday | 169 | 139 | 30 | 119 | 8094.82 | 28 | 7448 | 8816 | 2.09 |
-| Thanksgiving | 2022-11-24 | Thursday | 180 | 139 | 41 | 124 | 8003.69 | 29 | 7293 | 8822 | 2.25 |
+| Holiday | Date | Weekday | ActualLogins | SuccessfulLogins | FailedLogins | UniqueUsers | BaselineAvgLogins | BaselineDays | BaselineMin | BaselineMax | ActualVsBaselinePct | UniqueIPs | NonUSAttempts | TopFailedUser | TopFailedUserFailures | TopFailedCountry | TopFailedCountryFailures | MissingLogEntries |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Memorial Day | 2022-05-30 | Monday | 164 | 134 | 30 | 114 | 8094.82 | 28 | 7448 | 8816 | 2.03 | 54 | 0 | AFullicks10 | 2 | United States | 30 | 1 |
+| Independence Day | 2022-07-04 | Monday | 8533 | 75 | 8458 | 73 | 8094.82 | 28 | 7448 | 8816 | 105.41 | 144 | 8444 | EJeanneau51 | 8444 | North Korea | 8444 | 0 |
+| Labor Day | 2022-09-05 | Monday | 169 | 139 | 30 | 119 | 8094.82 | 28 | 7448 | 8816 | 2.09 | 54 | 0 | MDreng5 | 2 | United States | 30 | 0 |
+| Thanksgiving | 2022-11-24 | Thursday | 180 | 139 | 41 | 124 | 8003.69 | 29 | 7293 | 8822 | 2.25 | 60 | 0 | SBenito53 | 3 | United States | 41 | 0 |
 
 ![Holiday logins vs. same-weekday baseline](charts/holiday_logins_vs_baseline.png)
+
+### Breakdown: Independence Day (2022-07-04)
+
+This holiday is furthest above its baseline (105.41%), so it is broken down below by user, location, IP address and hour.
+
+**Failed attempts by username** (15 usernames failed; top 5 shown):
+
+| UserName | Failures | Status |
+|---|---|---|
+| EJeanneau51 | 8444 | still employed |
+| HHusby56 | 1 | still employed |
+| NLax62 | 1 | still employed |
+| ABruckmann49 | 1 | still employed |
+| HCorter23 | 1 | still employed |
+
+All other usernames together: 10 failures (max 1 each).
+
+**Failed attempts by country and state:**
+
+| Country | State | Failures |
+|---|---|---|
+| North Korea | Pyongyang | 8444 |
+| United States | Illinois | 10 |
+| United States | California | 2 |
+| United States | Missouri | 1 |
+| United States | Utah | 1 |
+
+**Targeted account `EJeanneau51` on 2022-07-04:**
+
+- 8,444 failed attempts from 100 IP addresses (175.45.176.x: 8,444), North Korea.
+- Failed attempts ran from 04:11:00 to 06:31:43; by hour: 04:00 = 2,940, 05:00 = 3,600, 06:00 = 1,904.
+- Successful logins that day: 1 — LogEntry 5423201 at 08:24:40 from 165.254.183.26 (Illinois, United States).
+
+**Successful logins (any user) from the 100 IPs that failed against `EJeanneau51`:** 0 of 75 successes that day. Missing LogEntry numbers on this date: 0.

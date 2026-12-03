@@ -37,10 +37,26 @@ The agent's take:
 
 Your baseline/expectation and what the bot found:
 
-[What did you expect, and what did the bot compute?]
+Because the company is closed on these four holidays, I expected far fewer logins than on an ordinary working day. My baseline was the average number of login attempts on the same weekday from May to November 2022, leaving out the holidays themselves (ordinary Mondays for Memorial Day, Independence Day and Labor Day; ordinary Thursdays for Thanksgiving).
+
+The bot found Memorial Day 164 logins, Labor Day 169 and Thanksgiving 180, each about 2% of a baseline of roughly 8,000–8,100. Independence Day had 8,533 logins, 105.41% of its baseline of 8,095, and 8,458 of them failed. The breakdown showed 8,444 of those failures were against one account, `EJeanneau51`, from 100 IP addresses in North Korea (175.45.176.x) between 04:11 and 06:31. None of those IPs ever logged in successfully, but `EJeanneau51` itself logged in successfully at 08:24 that morning from Illinois. There were no missing LogEntry numbers on July 4.
 
 The agent's take:
-- Agent's answer: [paste it]
+- Agent's answer:
+
+  Independence Day (July 4, 2022) is the odd one. It had 8,533 logins, about 105% of the baseline of roughly 8,095 a day, while the other three holidays sat near 2% of baseline (164 to 180 logins).
+
+  The strange part is that almost all of them failed: 8,458 failures against only 75 successes, from just 73 unique users. The 75 successes and 73 users look like a normal holiday. So the extra volume is a flood of failed attempts, not people working.
+
+  What I'd investigate:
+
+  1. Who and where the failures came from. Check the IP addresses, countries and states. A handful of IPs, or foreign locations, would point to an outside attack.
+  2. Which usernames were targeted. One account hit thousands of times suggests a password-guessing attack. Many different usernames, each tried a few times, suggests password spraying. Also check whether the names were real employees, former employees (using EndDate) or made-up names.
+  3. The timing. Look at failures by hour. A steady stream or a short burst points to a script, not people.
+  4. Any success after the failures. See whether any of the 75 successes came from the same IPs or accounts that had many failures. That would mean someone got in.
+  5. Missing LogEntry numbers. Check for gaps on that date, since this ties back to your deletion question.
+  6. Non-attack explanations. Look for a system issue, such as a broken single sign-on or a locked-out service account retrying over and over.
+
 - Do you agree? [yes/no, and why or why not]
 
 ## Part 6 — Travel distance

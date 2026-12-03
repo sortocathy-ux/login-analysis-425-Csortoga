@@ -423,7 +423,7 @@ def part4_who_deleted(log, emp, gap_dates, gap_by_day):
     return lines
 
 
-def part5_holidays(log):
+def part5_holidays(log, emp, gap_by_day):
     """Holiday logins vs. a same-weekday baseline.
 
     Baseline: the average number of attempts on the same weekday across the
@@ -436,6 +436,8 @@ def part5_holidays(log):
     all_days = pd.date_range(log["LoginDate"].min(), log["LoginDate"].max())
     daily = daily.reindex(all_days, fill_value=0)  # a day with no rows really had 0 logins
     ordinary = daily[~daily.index.isin(holiday_dates)]
+
+    missing_by_date = gap_by_day.set_index("Date")["MissingEntries"]
 
     rows = []
     for name, date in HOLIDAYS.items():
@@ -457,6 +459,9 @@ def part5_holidays(log):
             "BaselineMin": int(same.min()),
             "BaselineMax": int(same.max()),
             "ActualVsBaselinePct": round(actual / baseline * 100, 2),
+            # Breakdown columns added after the agent's follow-up questions.
+            **holiday_breakdown_columns(hol),
+            "MissingLogEntries": int(missing_by_date.get(day.strftime("%Y-%m-%d"), 0)),
         })
     summary = pd.DataFrame(rows)
     summary.to_csv(HOLIDAY_FILE, index=False)
@@ -478,6 +483,108 @@ def part5_holidays(log):
     chart_path = chart_holidays(summary)
     lines.append(f"![Holiday logins vs. same-weekday baseline]({chart_path.relative_to(ROOT).as_posix()})")
     lines.append("")
+    outlier = summary.loc[summary["ActualVsBaselinePct"].idxmax()]
+    lines += holiday_detail(log, emp, outlier)
+    return lines
+
+
+def holiday_breakdown_columns(hol):
+    """Per-holiday columns: where the attempts came from and who was targeted."""
+    fails = hol[hol["LoginSuccess"] == "Failure"]
+    top_user = fails["UserName"].value_counts()
+    top_country = fails["Country"].value_counts()
+    return {
+        "UniqueIPs": hol["IPAddress"].nunique(),
+        "NonUSAttempts": int((hol["Country"] != "United States").sum()),
+        "TopFailedUser": top_user.index[0] if len(top_user) else "",
+        "TopFailedUserFailures": int(top_user.iloc[0]) if len(top_user) else 0,
+        "TopFailedCountry": top_country.index[0] if len(top_country) else "",
+        "TopFailedCountryFailures": int(top_country.iloc[0]) if len(top_country) else 0,
+    }
+
+
+def holiday_detail(log, emp, row):
+    """Breakdown of the holiday furthest above its baseline: by user, location, IP, hour."""
+    day = pd.Timestamp(row["Date"])
+    hol = log[log["LoginDate"] == day]
+    fails = hol[hol["LoginSuccess"] == "Failure"]
+    succ = hol[hol["LoginSuccess"] == "Success"]
+
+    lines = [
+        f"### Breakdown: {row['Holiday']} ({row['Date']})",
+        "",
+        f"This holiday is furthest above its baseline ({row['ActualVsBaselinePct']:.2f}%), "
+        "so it is broken down below by user, location, IP address and hour.",
+        "",
+    ]
+
+    # Failures by username, with employment status.
+    by_user = fails["UserName"].value_counts().rename_axis("UserName").reset_index(name="Failures")
+    by_user = by_user.merge(emp[["UserName", "EndDate"]], on="UserName", how="left")
+    by_user["Status"] = [
+        "not in employee file" if u not in set(emp["UserName"])
+        else ("still employed" if pd.isna(e) else f"terminated {e:%Y-%m-%d}")
+        for u, e in zip(by_user["UserName"], by_user["EndDate"])
+    ]
+    others = by_user.iloc[5:]
+    lines += [
+        f"**Failed attempts by username** ({fails['UserName'].nunique()} usernames failed; top 5 shown):",
+        "",
+    ]
+    lines += md_table(by_user.head(5)[["UserName", "Failures", "Status"]])
+    lines += [
+        "",
+        f"All other usernames together: {others['Failures'].sum():,} failures "
+        f"(max {others['Failures'].max() if len(others) else 0} each).",
+        "",
+    ]
+
+    # Failures by location.
+    by_loc = (fails.groupby(["Country", "State"]).size().rename("Failures")
+              .reset_index().sort_values("Failures", ascending=False))
+    lines += ["**Failed attempts by country and state:**", ""]
+    lines += md_table(by_loc)
+    lines.append("")
+
+    # The top targeted account: IPs, time window, and anything that followed.
+    target = by_user["UserName"].iloc[0]
+    t_all = hol[hol["UserName"] == target]
+    t_fail = t_all[t_all["LoginSuccess"] == "Failure"]
+    hours = t_fail["LoginTime"].str[:2].value_counts().sort_index()
+    ip_prefix = t_fail["IPAddress"].str.rsplit(".", n=1).str[0].value_counts()
+    lines += [
+        f"**Targeted account `{target}` on {row['Date']}:**",
+        "",
+        f"- {len(t_fail):,} failed attempts from {t_fail['IPAddress'].nunique()} IP addresses "
+        f"({', '.join(f'{p}.x: {n:,}' for p, n in ip_prefix.items())}), "
+        f"{', '.join(sorted(t_fail['Country'].unique()))}.",
+        f"- Failed attempts ran from {t_fail['LoginTime'].min()} to {t_fail['LoginTime'].max()}; "
+        "by hour: " + ", ".join(f"{h}:00 = {n:,}" for h, n in hours.items()) + ".",
+    ]
+    t_succ = t_all[t_all["LoginSuccess"] == "Success"]
+    if len(t_succ):
+        lines.append(
+            f"- Successful logins that day: {len(t_succ)} — "
+            + "; ".join(f"LogEntry {r.LogEntry} at {r.LoginTime} from {r.IPAddress} "
+                        f"({r.State}, {r.Country})" for r in t_succ.itertuples())
+            + "."
+        )
+    else:
+        lines.append("- Successful logins that day: 0.")
+
+    # Did anyone log in successfully from the IPs used against the targeted account?
+    attack_ips = set(t_fail["IPAddress"])
+    succ_from_attack = succ[succ["IPAddress"].isin(attack_ips)]
+    lines += [
+        "",
+        f"**Successful logins (any user) from the {len(attack_ips)} IPs that failed against "
+        f"`{target}`:** {len(succ_from_attack)} of {len(succ)} successes that day. "
+        f"Missing LogEntry numbers on this date: {row['MissingLogEntries']}.",
+        "",
+    ]
+    if len(succ_from_attack):
+        lines += md_table(succ_from_attack[["LogEntry", "UserName", "LoginTime", "IPAddress", "Country"]])
+        lines.append("")
     return lines
 
 
@@ -539,7 +646,7 @@ def main():
     p4, gap_dates, gap_by_day = part4_missing_entries(log)
     lines += p4
     lines += part4_who_deleted(log, emp, gap_dates, gap_by_day)
-    lines += part5_holidays(log)
+    lines += part5_holidays(log, emp, gap_by_day)
     FACTS_FILE.write_text("\n".join(lines))
     print(f"Wrote {FACTS_FILE.name}")
 
