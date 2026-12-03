@@ -195,3 +195,18 @@ Usernames with logins in the data but **none on any gap date**: `DSketch54`
 - First attempt of the day is always between 11:48:47 and 12:08:10 (median 11:52:07).
 - Gap dates: average 33.77 missing entries per date, and the first gap each day falls between 11:49:19 and 15:06:30.
 - Appearances on the 13 gap dates: **0**. Chance of missing 13 given days by accident at that activity rate is roughly 2.7e-08.
+
+## Part 5 — Holidays
+
+**Expectation:** the company is closed, so a holiday should have far fewer logins than an ordinary day. **Baseline:** the average number of login attempts on the same weekday from May to November 2022, excluding the four holidays (so Memorial, Independence and Labor Day are compared with ordinary Mondays, and Thanksgiving with ordinary Thursdays).
+
+Saved to [`holiday_summary.csv`](holiday_summary.csv).
+
+| Holiday | Date | Weekday | ActualLogins | SuccessfulLogins | FailedLogins | UniqueUsers | BaselineAvgLogins | BaselineDays | BaselineMin | BaselineMax | ActualVsBaselinePct |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Memorial Day | 2022-05-30 | Monday | 164 | 134 | 30 | 114 | 8094.82 | 28 | 7448 | 8816 | 2.03 |
+| Independence Day | 2022-07-04 | Monday | 8533 | 75 | 8458 | 73 | 8094.82 | 28 | 7448 | 8816 | 105.41 |
+| Labor Day | 2022-09-05 | Monday | 169 | 139 | 30 | 119 | 8094.82 | 28 | 7448 | 8816 | 2.09 |
+| Thanksgiving | 2022-11-24 | Thursday | 180 | 139 | 41 | 124 | 8003.69 | 29 | 7293 | 8822 | 2.25 |
+
+![Holiday logins vs. same-weekday baseline](charts/holiday_logins_vs_baseline.png)

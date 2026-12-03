@@ -24,6 +24,13 @@ FACTS_FILE = ROOT / "FACTS.md"
 EMP_LOGINS_FILE = ROOT / "employee_logins.csv"
 POST_TERM_FILE = ROOT / "post_termination_logins.csv"
 MISSING_FILE = ROOT / "missing_log_entries.csv"
+HOLIDAY_FILE = ROOT / "holiday_summary.csv"
+HOLIDAYS = {
+    "Memorial Day": "2022-05-30",
+    "Independence Day": "2022-07-04",
+    "Labor Day": "2022-09-05",
+    "Thanksgiving": "2022-11-24",
+}
 AS_OF_DATE = pd.Timestamp("2022-12-01")
 INACTIVE_DAYS = 30
 CHARTS = ROOT / "charts"
@@ -416,6 +423,97 @@ def part4_who_deleted(log, emp, gap_dates, gap_by_day):
     return lines
 
 
+def part5_holidays(log):
+    """Holiday logins vs. a same-weekday baseline.
+
+    Baseline: the average number of attempts on the same weekday across the
+    whole data set (May–Nov 2022), leaving out the four holidays themselves.
+    All four holidays fall on a weekday, so this compares a closed Monday with
+    an ordinary Monday (and Thanksgiving with an ordinary Thursday).
+    """
+    holiday_dates = pd.to_datetime(list(HOLIDAYS.values()))
+    daily = log.groupby("LoginDate").size()
+    all_days = pd.date_range(log["LoginDate"].min(), log["LoginDate"].max())
+    daily = daily.reindex(all_days, fill_value=0)  # a day with no rows really had 0 logins
+    ordinary = daily[~daily.index.isin(holiday_dates)]
+
+    rows = []
+    for name, date in HOLIDAYS.items():
+        day = pd.Timestamp(date)
+        same = ordinary[ordinary.index.dayofweek == day.dayofweek]
+        hol = log[log["LoginDate"] == day]
+        actual = int(daily.get(day, 0))
+        baseline = same.mean()
+        rows.append({
+            "Holiday": name,
+            "Date": day.strftime("%Y-%m-%d"),
+            "Weekday": day.day_name(),
+            "ActualLogins": actual,
+            "SuccessfulLogins": int((hol["LoginSuccess"] == "Success").sum()),
+            "FailedLogins": int((hol["LoginSuccess"] == "Failure").sum()),
+            "UniqueUsers": hol["UserName"].nunique(),
+            "BaselineAvgLogins": round(baseline, 2),
+            "BaselineDays": len(same),
+            "BaselineMin": int(same.min()),
+            "BaselineMax": int(same.max()),
+            "ActualVsBaselinePct": round(actual / baseline * 100, 2),
+        })
+    summary = pd.DataFrame(rows)
+    summary.to_csv(HOLIDAY_FILE, index=False)
+
+    lines = [
+        "## Part 5 — Holidays",
+        "",
+        "**Expectation:** the company is closed, so a holiday should have far fewer "
+        "logins than an ordinary day. **Baseline:** the average number of login "
+        "attempts on the same weekday from May to November 2022, excluding the four "
+        "holidays (so Memorial, Independence and Labor Day are compared with ordinary "
+        "Mondays, and Thanksgiving with ordinary Thursdays).",
+        "",
+        f"Saved to [`{HOLIDAY_FILE.name}`]({HOLIDAY_FILE.name}).",
+        "",
+    ]
+    lines += md_table(summary)
+    lines.append("")
+    chart_path = chart_holidays(summary)
+    lines.append(f"![Holiday logins vs. same-weekday baseline]({chart_path.relative_to(ROOT).as_posix()})")
+    lines.append("")
+    return lines
+
+
+def chart_holidays(summary):
+    """Grouped bars: actual vs. baseline, one group per holiday."""
+    CHARTS.mkdir(exist_ok=True)
+    path = CHARTS / "holiday_logins_vs_baseline.png"
+    x = range(len(summary))
+    w = 0.36
+
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=150)
+    ax.bar([i - w / 2 - 0.01 for i in x], summary["ActualLogins"], w,
+           color=BAR_COLOR, label="Actual logins on the holiday")
+    ax.bar([i + w / 2 + 0.01 for i in x], summary["BaselineAvgLogins"], w,
+           color=MUTED_BAR, label="Baseline: average for that weekday")
+    for i, (a, b) in enumerate(zip(summary["ActualLogins"], summary["BaselineAvgLogins"])):
+        ax.text(i - w / 2 - 0.01, a, f"{a:,}", ha="center", va="bottom", fontsize=8, color=TEXT_SECONDARY)
+        ax.text(i + w / 2 + 0.01, b, f"{b:,.0f}", ha="center", va="bottom", fontsize=8, color=TEXT_SECONDARY)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([f"{h}\n{d}" for h, d in zip(summary["Holiday"], summary["Date"])])
+    ax.set_title("Holiday logins vs. same-weekday baseline", loc="left", color=TEXT_PRIMARY, fontsize=13)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.set_ylim(0, max(summary["ActualLogins"].max(), summary["BaselineAvgLogins"].max()) * 1.15)
+    ax.grid(axis="y", color=GRID_COLOR, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(TEXT_SECONDARY)
+    ax.tick_params(colors=TEXT_SECONDARY, length=0)
+    ax.legend(frameon=False, loc="upper right", fontsize=8, labelcolor=TEXT_PRIMARY)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
 def main():
     log, emp = load_data()
 
@@ -441,6 +539,7 @@ def main():
     p4, gap_dates, gap_by_day = part4_missing_entries(log)
     lines += p4
     lines += part4_who_deleted(log, emp, gap_dates, gap_by_day)
+    lines += part5_holidays(log)
     FACTS_FILE.write_text("\n".join(lines))
     print(f"Wrote {FACTS_FILE.name}")
 

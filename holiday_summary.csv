@@ -1,0 +1,5 @@
+Holiday,Date,Weekday,ActualLogins,SuccessfulLogins,FailedLogins,UniqueUsers,BaselineAvgLogins,BaselineDays,BaselineMin,BaselineMax,ActualVsBaselinePct
+Memorial Day,2022-05-30,Monday,164,134,30,114,8094.82,28,7448,8816,2.03
+Independence Day,2022-07-04,Monday,8533,75,8458,73,8094.82,28,7448,8816,105.41
+Labor Day,2022-09-05,Monday,169,139,30,119,8094.82,28,7448,8816,2.09
+Thanksgiving,2022-11-24,Thursday,180,139,41,124,8003.69,29,7293,8822,2.25
