@@ -1,12 +1,14 @@
 # Findings and Interpretation
 
-**Course/NetID:** [fill in, e.g. "ACC 625, jsmith22"]
+**Course/NetID:** 425, csortoga
 
 This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, the CSVs, and the charts are the computed half of this lab; this file is the judgment half. Replace every bracketed placeholder below with your actual answer. A few sentences per item is normally enough.
 
 ## Part 2 — Logins by day of week
 
-Total login attempts were 1,292,180; failed login attempts were 19.85%, and yes, it makes sense: it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68. The chart makes it easier to see the weekend drop at a glance and that weekdays are pretty level. 
+Yes, the pattern makes sense. Monday through Friday each have roughly 232,000–252,000 login attempts, while Saturday drops to about 60,000 and Sunday to about 22,000, so about 94% of all attempts happen on weekdays. That fits a company where most people work a normal business week, with a small amount of weekend work. (For context: 1,292,180 total attempts, 19.85% failed, and an average of 19.68 attempts per employee per active day.)
+
+The chart makes two things easier to see than the numbers alone: the sharp drop on the weekend stands out at a glance, and the five weekday bars are almost the same height, which is hard to notice from a list of large six-digit numbers.
 
 ## Part 3 — The failure-rate list
 
