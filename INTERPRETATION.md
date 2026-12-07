@@ -6,23 +6,27 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 
 ## Part 2 — Logins by day of week
 
-Total login attempts were 1,292,180; failed login attempts were 19.85%, and yes, it makes sense: it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68. The chart makes it easier to see the weekend drop at a glance and that weekdays are pretty level. 
+Yes, the pattern makes sense. Weekdays each have about 232,000-252,000 login attempts, while Saturday has about 60m000 and Sunday 22,000. That fits a normal Monday-Friday work week. 
+
+This chart makes the weekend drop obvious at a glance, and it shows the five weekdays are almost equal, which is hard to see from the numbers alone. 
 
 ## Part 3 — The failure-rate list
 
-[What did you notice at the very top of the username failure-rate ranking, and why is it suspicious?]
+The top username is Admin, with a 100% failure rate (1,277 of 1,277 attempts failed). From what I could tell, it isn't a real employee since it never succeeded, and the attempts came from 422 countries. It's likely that the outsider was guessing passwords on a generic account name. 
 
-**Post-termination logins:** [A sentence or two describing what you found.]
+The second most suspicious user name is EJeanneau51 since 82% of 10,526 attempts failed. 
 
-**Inactive accounts (30+ days, not terminated):** [A sentence or two describing what you found.]
+**Post-termination logins:** As for post-termination logins: 5 former employees had 4,595 login attempts (3,423 successful) after their termination date. Most (3,255) belong to Kameko Mathwen, who left back in 2013. 
 
-**Non-employee logins:** [A sentence or two describing what you found.]
+**Inactive accounts (30+ days, not terminated):** Two current employees had not logged in for 30+ days as of December 1, 2022: AFilon 70 (107 days) and EJeanneau51 (45 days). 
+
+**Non-employee logins:** 1,277 attempts used a username not in the employee file. All of them failed under the username Admin. They came from 42 countries, led by China (220), Canada (168) and Germany (159).
 
 ## Part 4 — Who deleted the records
 
 Your candidate and one-sentence reasoning:
 
-[Your answer and reasoning.]
+David Sketch (DSketch54) is my candidate because he is the only one with no logins on any of the 13 days with missing records, even though he normally logs in on most weekdays. On those days the gaps start around the same time he usually logs in, and about as many records are missing as he usually creates, all leading me to assume that the deleted records are his. 
 
 The agent's take:
 - Agent's answer:
@@ -31,13 +35,13 @@ The agent's take:
 
   **One more test:** Check whether DSketch54 could actually delete records from the log. Look at the permissions on the log system and its own audit trail (database or admin activity) for delete actions at the times the gaps start. A regular employee usually can't delete log entries, so if he had no delete access, the person who removed his records is probably someone else, such as an administrator.
 
-- Do you agree? [yes/no, and why or why not]
+- Do you agree? I do agree because he is the strongest lead since his timing and volume match his normal activity. However, as the AI agent mentioned, this only shows whose records were deleted, not who deleted them, so the next steps would be to check who had permission to delete log records and then come up with the final verdict. 
 
 ## Part 5 — Holidays
 
 Your baseline/expectation and what the bot found:
 
-[What did you expect, and what did the bot compute?]
+I expected far fewer logins on holidays because the company is closed. To do the analysis, I compared each holiday with the average for the same weekday. When doing this, I found that Memorial Day (164), Labor Day (169), and Thanksgiving (180) were each about 2% of normal. Independence Day, however, had 8.533 attempts, more than a normal Monday, and almost all attempts failed. The breakdown showed 8,444 failed attempts on one account (EJeanneau51) from North Korea between 4 and 6:30 a.m. That account then logged in successfully at 8:24 a.m. from Illinois. 
 
 The agent's take:
 - Agent's answer:
@@ -55,13 +59,15 @@ The agent's take:
   5. Missing LogEntry numbers. Check for gaps on that date, since this ties back to your deletion question.
   6. Non-attack explanations. Look for a system issue, such as a broken single sign-on or a locked-out service account retrying over and over.
 
-- Do you agree? [yes/no, and why or why not]
+- Do you agree? I do agree with the agent because it is clear that Independence Day ( July 4th) is an outlier and doesn't fit into the regular pattern that holidays correlate with fewer login attempts. I could also confirm that the attack targeted one account and that that one account eventually logged in a few hours after, so it would be helpful to confirm with the employee as to whether the 8:24 a.m. attempt was really them. 
 
 ## Part 6 — Travel distance
 
 Your threshold and what the bot flagged:
 
-[What threshold or rule did you use, and how many pairs did it flag?]
+I measured the distance between each user's back-to-back U.S. logins and divided it up by the time between them to get a speed. I flagged any pair faster than 50 mph on straight-line distance with the assumption that roads are longer than a straight line, and highway speed limits are typically at or below 70 mph. I also factored in that long rides tend to include pit stops, trips to gas stations and other miscellaneous stops that occur along the way, so with this all in mind, a realistic straight-line drive should average around 40-50 mph. I would assume that anything faster than that is unrealistic or inaccurate because that would indicate that the person flew or sped the entire way. 
+
+Using this calculation, 73 pairs across 6 users were flagged, and 0 of them were on the same day. 49 belong to MPiddlesden66, who switches between Illinois and California overnight repeatedly. The remaining 24 come from 5 users where one location is a fake "center of the U.S." placeholder point in Kansas. 
 
 The agent's take:
 - Agent's answer:
@@ -92,8 +98,20 @@ The agent's take:
   Her Thanksgiving login (Nov 23 to 24, 19:14 from Illinois) is also worth a look, since only 124 users logged in that holiday.
 
   To close out the Piddlesden case, I'd check with HR whether she has two work locations or a remote arrangement, and compare device or browser details between the two sets of IPs.
-- Do you agree? [yes/no, and why or why not]
-
+- Do you agree? I agree that the Kansa cases are explained by the placeholder location and that MPiddlesden66 is worth investigating because the pattern repeats for months. However, a small correction worth pointing out is that the agent said 2 flags when in reality ( based on my findings) it was actually 24. 
 ## Part 7 — What we found on our own
 
-[What did you look for? What (if anything) did you find? Do you think it's worth escalating? What's one additional check that would help you decide?]
+I looked for whether accounts get locked after too many wrong passwords get input by counting how many failed attempts in a row each employee made, and whether they got in right after. Additionally, I investigated logins between midnight and 5 a.m.and logins before the employee hire date and found none.
+
+**My Findings** I found that there were 793 times when an employee entered the wrong password 5 or more times in a row, with the longest run at 11 failures. In 698 of those cases (88%), the employees then logged in successfully within 15 minutes. 
+
+All of these failed attempts came from a single U.S. IP address and the successful login came from the same address, which means that it's likely it's just employees mistyping their own passwords instead of external attacks. 
+
+However, it is important to note that a normal security setting would lock the account after 5 wrong attempts, and that isn't what is happening here as employees get multiple tries and only a few minutes of space in between runs. If this company had had a more traditional security lockout system in place, then there would have been fewer incorrect attempts permitted in the July 4th incident. 
+
+This discovery is worth escalating since it signals weak control within the company; even if there wasn't a direct attack, the company is at risk of having external parties logging in because of the lack of security and authentication controls. 
+
+**One More Check** 
+
+
+
