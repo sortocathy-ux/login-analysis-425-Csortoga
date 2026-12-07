@@ -105,7 +105,7 @@ I looked for whether accounts get locked after too many wrong passwords get inpu
 
 **My Findings** I found that there were 793 times when an employee entered the wrong password 5 or more times in a row, with the longest run at 11 failures. In 698 of those cases (88%), the employees then logged in successfully within 15 minutes. 
 
-All of these failed attempts came from a single U.S. IP address and the successful login came from the same address, which means that it's likely it's just employees mistyping their own passwords instead of external attacks. 
+Each run of failed attempts came from a single U.S. IP address, and the successful login came from that same address, which means that it's likely it's just employees mistyping their own passwords instead of external attacks. 
 
 However, it is important to note that a normal security setting would lock the account after 5 wrong attempts, and that isn't what is happening here as employees get multiple tries and only a few minutes of space in between runs. If this company had had a more traditional security lockout system in place, then there would have been fewer incorrect attempts permitted in the July 4th incident. 
 
