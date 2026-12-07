@@ -244,3 +244,31 @@ All other usernames together: 10 failures (max 1 each).
 - Successful logins that day: 1 — LogEntry 5423201 at 08:24:40 from 165.254.183.26 (Illinois, United States).
 
 **Successful logins (any user) from the 100 IPs that failed against `EJeanneau51`:** 0 of 75 successes that day. Missing LogEntry numbers on this date: 0.
+
+## Part 6 — Travel distance
+
+**Method:** U.S. logins only, all outcomes. For each username, every login is paired with that user's previous U.S. login. Distance is the great-circle (haversine) distance between the two latitude/longitude points, in miles; implied speed = distance ÷ hours between the two logins.
+
+**Expectation and threshold:** a person can't drive faster than about 50 mph averaged over many hours, so a pair is flagged when its implied speed is **over 50 mph**. Anything faster means the user would have had to fly between the two logins, or the location is wrong.
+
+- Consecutive U.S. pairs examined: 1,281,988
+- Pairs where the location changed at all: 41,205 (0 of them on the same day)
+- Fastest implied speed of any pair: 219.4 mph (no pair would be impossible by plane)
+- **Flagged pairs: 73**, across 6 users
+- **Flagged pairs on the same day: 0**
+- Flagged pairs with one end at the placeholder location (38.0, -97.0) (Kansas): 24
+
+Full list saved to [`distance_flags.csv`](distance_flags.csv).
+
+Flagged pairs by user:
+
+| UserName | EmployeeName | FlaggedPairs | States | MedianMiles | MedianHours | MaxMph | PlaceholderPairs |
+|---|---|---|---|---|---|---|---|
+| MPiddlesden66 | Marney Piddlesden | 49 | California, Illinois | 1782.4 | 16.23 | 219.4 | 0 |
+| HGrimestone38 | Hammad Grimestone | 9 | Kansas | 492.1 | 9.29 | 54.0 | 9 |
+| FTrask86 | Fionna Trask | 7 | Kansas | 492.1 | 9.75 | 51.5 | 7 |
+| DGrose49 | Dania Grose | 4 | Kansas | 492.0 | 8.34 | 60.6 | 4 |
+| GSparsholt49 | Gabriello Sparsholt | 2 | Kansas | 491.8 | 9.3 | 53.9 | 2 |
+| RCorbridge23 | Renaud Corbridge | 2 | Kansas | 492.0 | 9.18 | 54.1 | 2 |
+
+![Distance vs. time between consecutive U.S. logins](charts/travel_distance_vs_time.png)

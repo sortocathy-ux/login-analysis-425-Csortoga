@@ -63,10 +63,39 @@ The agent's take:
 
 Your threshold and what the bot flagged:
 
-[What threshold or rule did you use, and how many pairs did it flag?]
+Using only U.S. logins, I paired each login with the same user's previous U.S. login, measured the straight-line (haversine) distance between the two locations in miles, and divided by the hours between them to get an implied travel speed. My expectation is that nobody can drive faster than about 50 mph averaged over many hours, so a pair is flagged when its implied speed is over 50 mph, meaning the user would have had to fly or the location is wrong.
+
+Out of 1,281,988 consecutive U.S. pairs, the bot flagged **73 pairs across 6 users**, and **0 of them were on the same day** (no user's location ever changes within a single day). 49 of the flags belong to `MPiddlesden66`, who switches between Illinois and Santa Barbara, California (about 1,780 miles) overnight, with implied speeds up to 219 mph. The other 24 belong to five users where one end of the pair is the generic placeholder location (38.0, -97.0) in Kansas, about 490 miles from the other end. No pair would have been impossible by plane.
 
 The agent's take:
-- Agent's answer: [paste it]
+- Agent's answer:
+
+  **What separates a real flag from an explainable one**
+
+  Worth investigating:
+
+  * The locations are precise, not generic placeholders.
+  * The implied speed is impossible, for example more than 200 mph over an overnight gap.
+  * The same two places repeat over weeks or months, which rules out one-off travel.
+  * The IP addresses in each place are stable, which points to real devices or people there, not a VPN that changes.
+  * Failures or odd hours show up alongside the pattern.
+
+  Probably explainable:
+
+  * One end is the generic point (38.0, -97.0), which is the center of the U.S. This is a default location, not a real one.
+  * The other end is the same IP block every time, and it looks like an office or campus network.
+  * The other IP is a mobile carrier address, and the flag only appears across an overnight gap.
+  * A long gap, such as a weekend, leaves enough time to travel.
+
+  **Three calls**
+
+  1. DGrose49, May 25 to 26: explainable. The first end is the placeholder (38.0, -97.0). The second end's coordinates are in Illinois even though the state says Kansas, which shows the location data is unreliable. The 104.145.127.x block shows up on all 20 of the Kansas-labeled flags, across five different users, and the other ends are mobile carrier addresses. The 492 miles is an artifact of the placeholder, so I'd close this, and the rest of the Kansas group (FTrask86, GSparsholt49, HGrimestone38, RCorbridge23) with it.
+  2. MPiddlesden66, June 16 to 17: investigate. She logged in from Illinois at 23:46, then from California at 07:53 the next morning. That is 1,782 miles in 8 hours, an implied 219 mph with no time to sleep. The coordinates are precise, not placeholders. This also isn't a one-off, since her account flips between the two places in about 49 flagged pairs from May to November. The second login was also a failure. Someone is likely sharing or has stolen her credentials, unless HR can confirm she works from both places.
+  3. MPiddlesden66, Nov 12 to 14: explainable on its own. The gap is 32.5 hours, from a Saturday night to a Monday morning, so a weekend flight is plausible. This shows why I'd judge the pattern and not each pair. Pairs like this one are fine alone, but they sit inside the same alternating pattern, so they don't clear her.
+
+  Her Thanksgiving login (Nov 23 to 24, 19:14 from Illinois) is also worth a look, since only 124 users logged in that holiday.
+
+  To close out the Piddlesden case, I'd check with HR whether she has two work locations or a remote arrangement, and compare device or browser details between the two sets of IPs.
 - Do you agree? [yes/no, and why or why not]
 
 ## Part 7 — What we found on our own
