@@ -6,25 +6,23 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 
 ## Part 2 — Logins by day of week
 
-Yes, the pattern makes sense. Monday through Friday each have roughly 232,000–252,000 login attempts, while Saturday drops to about 60,000 and Sunday to about 22,000, so about 94% of all attempts happen on weekdays. That fits a company where most people work a normal business week, with a small amount of weekend work. (For context: 1,292,180 total attempts, 19.85% failed, and an average of 19.68 attempts per employee per active day.)
-
-The chart makes two things easier to see than the numbers alone: the sharp drop on the weekend stands out at a glance, and the five weekday bars are almost the same height, which is hard to notice from a list of large six-digit numbers.
+Total login attempts were 1,292,180; failed login attempts were 19.85%, and yes, it makes sense: it could mean more people log in during the business week (weekdays) vs. weekends, when people tend to work/not work. The average attempt per employee per active day is 19.68. The chart makes it easier to see the weekend drop at a glance and that weekdays are pretty level. 
 
 ## Part 3 — The failure-rate list
 
-The top username is `Admin`, with a 100% failure rate: all 1,277 of its attempts failed. `Admin` is not in the employee file, so it is a generic account name rather than a person, and its attempts came from 42 countries over the whole May–November period. A generic, guessable account name that never succeeds but is tried constantly from around the world looks like an outside attacker guessing passwords, not an employee mistyping one. Second place is also unusual: `EJeanneau51` failed 82% of 10,526 attempts, far more attempts and a far higher failure rate than anyone else on the list.
+[What did you notice at the very top of the username failure-rate ranking, and why is it suspicious?]
 
-**Post-termination logins:** 4,595 login attempts (3,413 successful, 1,182 failed) came from 5 employees on dates at least one day after their EndDate. Most of them (3,255) belong to Kameko Mathwen, whose EndDate is 2013-09-14, roughly nine years before these logins; the other four were terminated between late September and late November 2022 and kept logging in afterwards.
+**Post-termination logins:** [A sentence or two describing what you found.]
 
-**Inactive accounts (30+ days, not terminated):** As of December 1, 2022, two non-terminated employees with logins in the data had gone 30 or more days without one: `AFilon70` (last login 2022-08-16, 107 days) and `EJeanneau51` (last login 2022-10-17, 45 days).
+**Inactive accounts (30+ days, not terminated):** [A sentence or two describing what you found.]
 
-**Non-employee logins:** 1,277 attempts used a username not in the employee file, all of them `Admin`. None succeeded and all 1,277 failed, coming from 42 countries; the most came from China (220), Canada (168), Germany (159) and the United Kingdom (96).
+**Non-employee logins:** [A sentence or two describing what you found.]
 
 ## Part 4 — Who deleted the records
 
 Your candidate and one-sentence reasoning:
 
-David Sketch (`DSketch54`): he is the only user with logins in the data who has none at all on any of the 13 dates with missing LogEntry numbers, even though he is active on about 74% of weekdays, and on those dates the gaps begin within minutes of when his first login of the day normally happens (about 11:50) and average about 34 missing entries per day, matching his usual 32–35 attempts per day, so the deleted records look like his own logins.
+[Your answer and reasoning.]
 
 The agent's take:
 - Agent's answer:
@@ -39,9 +37,7 @@ The agent's take:
 
 Your baseline/expectation and what the bot found:
 
-Because the company is closed on these four holidays, I expected far fewer logins than on an ordinary working day. My baseline was the average number of login attempts on the same weekday from May to November 2022, leaving out the holidays themselves (ordinary Mondays for Memorial Day, Independence Day and Labor Day; ordinary Thursdays for Thanksgiving).
-
-The bot found Memorial Day 164 logins, Labor Day 169 and Thanksgiving 180, each about 2% of a baseline of roughly 8,000–8,100. Independence Day had 8,533 logins, 105.41% of its baseline of 8,095, and 8,458 of them failed. The breakdown showed 8,444 of those failures were against one account, `EJeanneau51`, from 100 IP addresses in North Korea (175.45.176.x) between 04:11 and 06:31. None of those IPs ever logged in successfully, but `EJeanneau51` itself logged in successfully at 08:24 that morning from Illinois. There were no missing LogEntry numbers on July 4.
+[What did you expect, and what did the bot compute?]
 
 The agent's take:
 - Agent's answer:
@@ -65,9 +61,7 @@ The agent's take:
 
 Your threshold and what the bot flagged:
 
-Using only U.S. logins, I paired each login with the same user's previous U.S. login, measured the straight-line (haversine) distance between the two locations in miles, and divided by the hours between them to get an implied travel speed. My expectation is that nobody can drive faster than about 50 mph averaged over many hours, so a pair is flagged when its implied speed is over 50 mph, meaning the user would have had to fly or the location is wrong.
-
-Out of 1,281,988 consecutive U.S. pairs, the bot flagged **73 pairs across 6 users**, and **0 of them were on the same day** (no user's location ever changes within a single day). 49 of the flags belong to `MPiddlesden66`, who switches between Illinois and Santa Barbara, California (about 1,780 miles) overnight, with implied speeds up to 219 mph. The other 24 belong to five users where one end of the pair is the generic placeholder location (38.0, -97.0) in Kansas, about 490 miles from the other end. No pair would have been impossible by plane.
+[What threshold or rule did you use, and how many pairs did it flag?]
 
 The agent's take:
 - Agent's answer:
@@ -102,10 +96,4 @@ The agent's take:
 
 ## Part 7 — What we found on our own
 
-**What I looked for:** whether the system ever locks an account after repeated failed logins. I grouped each employee's back-to-back failed attempts into bursts (no success in between, at most 15 minutes apart) and checked what happened right after each burst, leaving out the `Admin` and North Korean attacks already covered in Parts 3 and 5. I also checked for U.S. logins between midnight and 5 a.m. and for logins dated before an employee's hire date, and found none of either.
-
-**What I found:** 793 bursts of 5 or more failures in a row, across 187 employees, with the longest at 11 failures in a few minutes. 698 of those bursts (88%) ended with a successful login within 15 minutes, usually within about 20 seconds. Combined with Part 5, where `EJeanneau51` took 8,444 failed attempts and still logged in that day, this suggests no account lockout is being enforced. The ordinary bursts themselves look innocent: every one came from a single U.S. IP address, and the success came from the same IP, which looks like employees mistyping their own password rather than an attack.
-
-**Worth escalating?** Yes, as a control weakness rather than an incident. A missing lockout is what let the July 4 attack run thousands of guesses unchecked.
-
-**One additional check:** get the system's configured lockout setting (number of failures and lockout duration) and compare it with POLICY.md, to see whether lockout is turned off or set higher than 11 attempts.
+[What did you look for? What (if anything) did you find? Do you think it's worth escalating? What's one additional check that would help you decide?]
