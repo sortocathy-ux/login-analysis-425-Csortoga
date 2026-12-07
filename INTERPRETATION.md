@@ -6,19 +6,19 @@ This file is entirely yours — `bot.py` never reads or writes it. `FACTS.md`, t
 
 ## Part 2 — Logins by day of week
 
-Yes, the pattern makes sense. Weekdays each have about 232,000-252,000 login attempts, while Saturday has about 60m000 and Sunday 22,000. That fits a normal Monday-Friday work week. 
+Yes, the pattern makes sense. Weekdays each have about 232,000-252,000 login attempts, while Saturday has about 60,000 and Sunday 22,000. That fits a normal Monday-Friday work week. 
 
 This chart makes the weekend drop obvious at a glance, and it shows the five weekdays are almost equal, which is hard to see from the numbers alone. 
 
 ## Part 3 — The failure-rate list
 
-The top username is Admin, with a 100% failure rate (1,277 of 1,277 attempts failed). From what I could tell, it isn't a real employee since it never succeeded, and the attempts came from 422 countries. It's likely that the outsider was guessing passwords on a generic account name. 
+The top username is Admin, with a 100% failure rate (1,277 of 1,277 attempts failed). From what I could tell, it isn't a real employee since it never succeeded, and the attempts came from 42 countries. It's likely that the outsider was guessing passwords on a generic account name. 
 
 The second most suspicious user name is EJeanneau51 since 82% of 10,526 attempts failed. 
 
-**Post-termination logins:** As for post-termination logins: 5 former employees had 4,595 login attempts (3,423 successful) after their termination date. Most (3,255) belong to Kameko Mathwen, who left back in 2013. 
+**Post-termination logins:** As for post-termination logins: 5 former employees had 4,595 login attempts (3,413 successful) after their termination date. Most (3,255) belong to Kameko Mathwen, who left back in 2013. 
 
-**Inactive accounts (30+ days, not terminated):** Two current employees had not logged in for 30+ days as of December 1, 2022: AFilon 70 (107 days) and EJeanneau51 (45 days). 
+**Inactive accounts (30+ days, not terminated):** Two current employees had not logged in for 30+ days as of December 1, 2022: AFilon70 (107 days) and EJeanneau51 (45 days). 
 
 **Non-employee logins:** 1,277 attempts used a username not in the employee file. All of them failed under the username Admin. They came from 42 countries, led by China (220), Canada (168) and Germany (159).
 
@@ -41,7 +41,7 @@ The agent's take:
 
 Your baseline/expectation and what the bot found:
 
-I expected far fewer logins on holidays because the company is closed. To do the analysis, I compared each holiday with the average for the same weekday. When doing this, I found that Memorial Day (164), Labor Day (169), and Thanksgiving (180) were each about 2% of normal. Independence Day, however, had 8.533 attempts, more than a normal Monday, and almost all attempts failed. The breakdown showed 8,444 failed attempts on one account (EJeanneau51) from North Korea between 4 and 6:30 a.m. That account then logged in successfully at 8:24 a.m. from Illinois. 
+I expected far fewer logins on holidays because the company is closed. To do the analysis, I compared each holiday with the average for the same weekday. When doing this, I found that Memorial Day (164), Labor Day (169), and Thanksgiving (180) were each about 2% of normal. Independence Day, however, had 8,533 attempts, more than a normal Monday, and almost all attempts failed. The breakdown showed 8,444 failed attempts on one account (EJeanneau51) from North Korea between 4 and 6:30 a.m. That account then logged in successfully at 8:24 a.m. from Illinois. 
 
 The agent's take:
 - Agent's answer:
@@ -98,10 +98,10 @@ The agent's take:
   Her Thanksgiving login (Nov 23 to 24, 19:14 from Illinois) is also worth a look, since only 124 users logged in that holiday.
 
   To close out the Piddlesden case, I'd check with HR whether she has two work locations or a remote arrangement, and compare device or browser details between the two sets of IPs.
-- Do you agree? I agree that the Kansa cases are explained by the placeholder location and that MPiddlesden66 is worth investigating because the pattern repeats for months. However, a small correction worth pointing out is that the agent said 2 flags when in reality ( based on my findings) it was actually 24. 
+- Do you agree? I agree that the Kansas cases are explained by the placeholder location and that MPiddlesden66 is worth investigating because the pattern repeats for months. However, a small correction worth pointing out is that the agent said 20 flags when in reality (based on my findings) it was actually 24. 
 ## Part 7 — What we found on our own
 
-I looked for whether accounts get locked after too many wrong passwords get input by counting how many failed attempts in a row each employee made, and whether they got in right after. Additionally, I investigated logins between midnight and 5 a.m.and logins before the employee hire date and found none.
+I looked for whether accounts get locked after too many wrong passwords get input by counting how many failed attempts in a row each employee made, and whether they got in right after. Additionally, I investigated logins between midnight and 5 a.m. and logins before the employee hire date and found none.
 
 **My Findings** I found that there were 793 times when an employee entered the wrong password 5 or more times in a row, with the longest run at 11 failures. In 698 of those cases (88%), the employees then logged in successfully within 15 minutes. 
 
@@ -111,7 +111,7 @@ However, it is important to note that a normal security setting would lock the a
 
 This discovery is worth escalating since it signals weak control within the company; even if there wasn't a direct attack, the company is at risk of having external parties logging in because of the lack of security and authentication controls. 
 
-**One More Check** After checking Policy .md, I found that there is no lockout rule in the company policy; it only requires re-authenticating and auto-locking idle machines. So it is important to follow up with IT to ask whether a lockout setting exists in the login system at all, and if so, how many failed attempts it allows. If IT confirms that none exists, recommend adding a lockout rule— such as the standard lock account after 5 failed attempts—in both the policy and the system. 
+**One More Check** After checking POLICY.md, I found that there is no lockout rule in the company policy; it only requires re-authenticating and auto-locking idle machines. So it is important to follow up with IT to ask whether a lockout setting exists in the login system at all, and if so, how many failed attempts it allows. If IT confirms that none exists, recommend adding a lockout rule— such as the standard lock account after 5 failed attempts—in both the policy and the system. 
 
 
 
