@@ -111,7 +111,7 @@ However, it is important to note that a normal security setting would lock the a
 
 This discovery is worth escalating since it signals weak control within the company; even if there wasn't a direct attack, the company is at risk of having external parties logging in because of the lack of security and authentication controls. 
 
-**One More Check** 
+**One More Check** After checking Policy .md, I found that there is no lockout rule in the company policy; it only requires re-authenticating and auto-locking idle machines. So it is important to follow up with IT to ask whether a lockout setting exists in the login system at all, and if so, how many failed attempts it allows. If IT confirms that none exists, recommend adding a lockout rule— such as the standard lock account after 5 failed attempts—in both the policy and the system. 
 
 
 
