@@ -100,4 +100,10 @@ The agent's take:
 
 ## Part 7 — What we found on our own
 
-[What did you look for? What (if anything) did you find? Do you think it's worth escalating? What's one additional check that would help you decide?]
+**What I looked for:** whether the system ever locks an account after repeated failed logins. I grouped each employee's back-to-back failed attempts into bursts (no success in between, at most 15 minutes apart) and checked what happened right after each burst, leaving out the `Admin` and North Korean attacks already covered in Parts 3 and 5. I also checked for U.S. logins between midnight and 5 a.m. and for logins dated before an employee's hire date, and found none of either.
+
+**What I found:** 793 bursts of 5 or more failures in a row, across 187 employees, with the longest at 11 failures in a few minutes. 698 of those bursts (88%) ended with a successful login within 15 minutes, usually within about 20 seconds. Combined with Part 5, where `EJeanneau51` took 8,444 failed attempts and still logged in that day, this suggests no account lockout is being enforced. The ordinary bursts themselves look innocent: every one came from a single U.S. IP address, and the success came from the same IP, which looks like employees mistyping their own password rather than an attack.
+
+**Worth escalating?** Yes, as a control weakness rather than an incident. A missing lockout is what let the July 4 attack run thousands of guesses unchecked.
+
+**One additional check:** get the system's configured lockout setting (number of failures and lockout duration) and compare it with POLICY.md, to see whether lockout is turned off or set higher than 11 attempts.

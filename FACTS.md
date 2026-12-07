@@ -272,3 +272,53 @@ Flagged pairs by user:
 | RCorbridge23 | Renaud Corbridge | 2 | Kansas | 492.0 | 9.18 | 54.1 | 2 |
 
 ![Distance vs. time between consecutive U.S. logins](charts/travel_distance_vs_time.png)
+
+## Part 7 — Own exploration: is there an account lockout?
+
+**What was checked:** bursts of back-to-back failed logins by the same user (no success in between, at most 15 minutes between failures), and what happened right after each burst. Employees only; the `Admin` attempts (Part 3) and the North Korean attempts on `EJeanneau51` (Part 5) are excluded.
+
+**Reference point:** a common lockout rule locks an account after 5 straight failures. If one were in force, no burst would run past that many failures, and no burst that reached it would end in a successful login minutes later.
+
+- Failure bursts found: 191,497 (150,408 were a single failure)
+- Bursts of **5+ failures**: **793** across **187 users**; longest = 11 failures in a row
+- Of those, followed by a **successful login within 15 minutes**: **698** (88.0%); median wait 0.30 minutes
+- Bursts of 5+ that came from a single IP address: 100.0%; the success came from the same IP as the burst in 100.0% of cases
+- Part 5 context: `EJeanneau51` took 8,444 failed attempts on July 4 without the account being locked, and logged in successfully the same day
+
+Every burst of 5+ failures is saved to [`failure_bursts.csv`](failure_bursts.csv). Longest bursts:
+
+| UserName | Date | StartTime | EndTime | Failures | UniqueIPs | ThenSuccess | MinutesToNext | SuccessSameIP |
+|---|---|---|---|---|---|---|---|---|
+| ABragger43 | 2022-06-23 | 06:58:22 | 07:01:49 | 11 | 1 | True | 0.32 | True |
+| MVedeniktov67 | 2022-09-29 | 14:15:10 | 14:20:14 | 11 | 1 | True | 0.07 | True |
+| ABragger43 | 2022-08-23 | 07:47:48 | 07:51:07 | 10 | 1 | False | 1382.12 | False |
+| JGuerra86 | 2022-05-17 | 14:04:58 | 14:07:54 | 10 | 1 | True | 1188.6 | False |
+| ABragger43 | 2022-09-20 | 07:00:19 | 07:03:23 | 9 | 1 | True | 0.42 | True |
+| BBlint37 | 2022-11-30 | 10:11:19 | 10:14:21 | 9 | 1 | True | 0.12 | True |
+| EDoveston85 | 2022-11-30 | 10:40:10 | 10:45:37 | 9 | 1 | True | 0.35 | True |
+| EMaclaine19 | 2022-05-13 | 10:15:49 | 10:18:24 | 9 | 1 | True | 0.47 | True |
+| FGoult65 | 2022-08-15 | 07:46:43 | 07:50:02 | 9 | 1 | True | 0.42 | True |
+| MVedeniktov67 | 2022-08-01 | 17:39:44 | 17:41:36 | 9 | 1 | True | 0.12 | True |
+
+How long failure bursts get (all users):
+
+| FailuresInBurst | Bursts |
+|---|---|
+| 1 | 150408 |
+| 2 | 30925 |
+| 3 | 7349 |
+| 4 | 2022 |
+| 5 | 548 |
+| 6 | 175 |
+| 7 | 47 |
+| 8 | 11 |
+| 9 | 8 |
+| 10 | 2 |
+| 11 | 2 |
+
+**Also checked, nothing unusual found:**
+
+- U.S. logins between midnight and 5 a.m.: 0 (earliest hour with any U.S. logins: 5:00)
+- Logins dated before the employee's hire date: 0 (3 employees have a blank StartDate and can't be tested; they have 0 logins)
+
+![Length of failure bursts](charts/failure_bursts.png)

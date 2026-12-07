@@ -36,6 +36,9 @@ DISTANCE_FILE = ROOT / "distance_flags.csv"
 SPEED_LIMIT_MPH = 50  # faster than this between two logins = couldn't have driven it
 EARTH_RADIUS_MI = 3958.8
 PLACEHOLDER_LATLON = (38.0, -97.0)  # generic "center of the U.S." used when an IP's location is unknown
+BURST_FILE = ROOT / "failure_bursts.csv"
+BURST_GAP_MIN = 15      # failures closer together than this belong to the same burst
+LOCKOUT_REF = 5         # a common lockout setting: lock the account after 5 straight failures
 AS_OF_DATE = pd.Timestamp("2022-12-01")
 INACTIVE_DAYS = 30
 CHARTS = ROOT / "charts"
@@ -796,6 +799,165 @@ def chart_travel(moved, flagged):
     return path
 
 
+def part7_failure_bursts(log, emp):
+    """Do accounts ever get locked out? Look at bursts of back-to-back failures.
+
+    A burst = consecutive failed attempts by one user with no success in between
+    and no more than BURST_GAP_MIN minutes between failures. If an account
+    lockout control were working, long bursts should be rare and should not be
+    followed moments later by a successful login.
+
+    The two attacks already covered (the non-employee `Admin` account in Part 3
+    and the North Korean attempts on EJeanneau51 in Part 5) are left out, so this
+    only looks at ordinary users' own behavior.
+    """
+    d = log[log["UserName"].isin(emp["UserName"])]  # employees only
+    d = d[~((d["UserName"] == "EJeanneau51") & (d["Country"] == "North Korea"))].copy()
+    d["Timestamp"] = pd.to_datetime(d["Date"] + " " + d["LoginTime"])
+    d = d.sort_values(["UserName", "Timestamp", "LogEntry"]).reset_index(drop=True)
+    d["Fail"] = d["LoginSuccess"] == "Failure"
+    by_user = d.groupby("UserName")
+    gap_min = (d["Timestamp"] - by_user["Timestamp"].shift()).dt.total_seconds() / 60
+    new_run = (
+        (d["Fail"] != by_user["Fail"].shift())
+        | (d["UserName"] != d["UserName"].shift())
+        | (gap_min > BURST_GAP_MIN)
+    )
+    d["Run"] = new_run.cumsum()
+    d["NextSuccess"] = by_user["Fail"].shift(-1) == False  # noqa: E712 (NaN -> False)
+    d["NextTimestamp"] = by_user["Timestamp"].shift(-1)
+    d["NextIP"] = by_user["IPAddress"].shift(-1)
+    d["NextLogEntry"] = by_user["LogEntry"].shift(-1)
+
+    fails = d[d["Fail"]]
+    runs = fails.groupby("Run").agg(
+        UserName=("UserName", "first"),
+        Failures=("LogEntry", "size"),
+        FirstLogEntry=("LogEntry", "first"),
+        LastLogEntry=("LogEntry", "last"),
+        Start=("Timestamp", "min"),
+        End=("Timestamp", "max"),
+        UniqueIPs=("IPAddress", "nunique"),
+        IPAddress=("IPAddress", "first"),
+        State=("State", "first"),
+    )
+    last = d.loc[fails.groupby("Run").tail(1).index].set_index("Run")
+    runs["Minutes"] = ((runs["End"] - runs["Start"]).dt.total_seconds() / 60).round(2)
+    runs["ThenSuccess"] = last["NextSuccess"]
+    runs["MinutesToNext"] = ((last["NextTimestamp"] - last["Timestamp"]).dt.total_seconds() / 60).round(2)
+    runs["SuccessWithin15Min"] = runs["ThenSuccess"] & (runs["MinutesToNext"] <= BURST_GAP_MIN)
+    runs["SuccessLogEntry"] = last["NextLogEntry"].where(runs["ThenSuccess"]).astype("Int64")
+    runs["SuccessSameIP"] = runs["ThenSuccess"] & (last["NextIP"] == runs["IPAddress"])
+
+    long_runs = runs[runs["Failures"] >= LOCKOUT_REF].copy()
+    out = long_runs.assign(
+        Date=long_runs["Start"].dt.strftime("%Y-%m-%d"),
+        StartTime=long_runs["Start"].dt.strftime("%H:%M:%S"),
+        EndTime=long_runs["End"].dt.strftime("%H:%M:%S"),
+    )[["UserName", "Date", "StartTime", "EndTime", "Minutes", "Failures", "FirstLogEntry",
+       "LastLogEntry", "UniqueIPs", "IPAddress", "State", "ThenSuccess", "MinutesToNext",
+       "SuccessWithin15Min", "SuccessLogEntry", "SuccessSameIP"]]
+    out = out.sort_values(["Failures", "UserName", "FirstLogEntry"], ascending=[False, True, True])
+    out.to_csv(BURST_FILE, index=False)
+
+    # Context: other things checked that turned up nothing unusual.
+    us = log[log["Country"] == "United States"]
+    hour = us["LoginTime"].str[:2].astype(int)
+    m = log.merge(emp[["UserName", "StartDate"]], on="UserName")
+    before_hire = (m["LoginDate"] < m["StartDate"]).sum()  # NaT StartDate compares False
+    single_ip = (long_runs["UniqueIPs"] == 1).mean() * 100
+    after = long_runs[long_runs["SuccessWithin15Min"]]
+
+    counts = runs["Failures"].value_counts().sort_index()
+    dist = pd.DataFrame({"FailuresInBurst": counts.index, "Bursts": counts.values})
+    lines = [
+        "## Part 7 — Own exploration: is there an account lockout?",
+        "",
+        f"**What was checked:** bursts of back-to-back failed logins by the same user "
+        f"(no success in between, at most {BURST_GAP_MIN} minutes between failures), and "
+        "what happened right after each burst. Employees only; the `Admin` attempts "
+        "(Part 3) and the North Korean attempts on `EJeanneau51` (Part 5) are excluded.",
+        "",
+        f"**Reference point:** a common lockout rule locks an account after {LOCKOUT_REF} "
+        "straight failures. If one were in force, no burst would run past that many "
+        "failures, and no burst that reached it would end in a successful login minutes later.",
+        "",
+        f"- Failure bursts found: {len(runs):,} ({counts.get(1, 0):,} were a single failure)",
+        f"- Bursts of **{LOCKOUT_REF}+ failures**: **{len(long_runs):,}** across "
+        f"**{long_runs['UserName'].nunique()} users**; longest = {runs['Failures'].max()} "
+        "failures in a row",
+        f"- Of those, followed by a **successful login within {BURST_GAP_MIN} minutes**: "
+        f"**{len(after):,}** ({len(after) / len(long_runs) * 100:.1f}%); median wait "
+        f"{after['MinutesToNext'].median():.2f} minutes",
+        f"- Bursts of {LOCKOUT_REF}+ that came from a single IP address: {single_ip:.1f}%; "
+        f"the success came from the same IP as the burst in "
+        f"{after['SuccessSameIP'].mean() * 100:.1f}% of cases",
+        f"- Part 5 context: `EJeanneau51` took {len(log[(log['UserName'] == 'EJeanneau51') & (log['Country'] == 'North Korea')]):,} "
+        "failed attempts on July 4 without the account being locked, and logged in "
+        "successfully the same day",
+        "",
+        f"Every burst of {LOCKOUT_REF}+ failures is saved to [`{BURST_FILE.name}`]({BURST_FILE.name}). "
+        "Longest bursts:",
+        "",
+    ]
+    lines += md_table(out.head(10)[["UserName", "Date", "StartTime", "EndTime", "Failures",
+                                    "UniqueIPs", "ThenSuccess", "MinutesToNext", "SuccessSameIP"]])
+    lines += ["", "How long failure bursts get (all users):", ""]
+    lines += md_table(dist)
+    lines += [
+        "",
+        "**Also checked, nothing unusual found:**",
+        "",
+        f"- U.S. logins between midnight and 5 a.m.: {(hour < 5).sum():,} "
+        f"(earliest hour with any U.S. logins: {hour.min()}:00)",
+        f"- Logins dated before the employee's hire date: {before_hire:,} "
+        f"({emp['StartDate'].isna().sum()} employees have a blank StartDate and can't be "
+        f"tested; they have {log['UserName'].isin(emp.loc[emp['StartDate'].isna(), 'UserName']).sum()} logins)",
+        "",
+    ]
+    chart_path = chart_failure_bursts(counts, after_by_len=after["Failures"].value_counts())
+    lines.append(f"![Length of failure bursts]({chart_path.relative_to(ROOT).as_posix()})")
+    lines.append("")
+    return lines
+
+
+def chart_failure_bursts(counts, after_by_len):
+    """Bar chart of burst length (log scale); bursts past the lockout reference are colored."""
+    CHARTS.mkdir(exist_ok=True)
+    path = CHARTS / "failure_bursts.png"
+    lengths = counts.index.to_list()
+    colors = [BAR_COLOR if n >= LOCKOUT_REF else MUTED_BAR for n in lengths]
+
+    fig, ax = plt.subplots(figsize=(9.5, 5), dpi=150)
+    ax.bar([str(n) for n in lengths], counts.values, color=colors, width=0.65)
+    ax.set_yscale("log")
+    for i, (n, c) in enumerate(counts.items()):
+        label = f"{c:,}"
+        if n >= LOCKOUT_REF:
+            label += f"\n{after_by_len.get(n, 0)} got in\n≤15 min later"
+        ax.text(i, c * 1.15, label, ha="center", va="bottom", fontsize=7, color=TEXT_SECONDARY)
+    ax.axvline(LOCKOUT_REF - 1.5, color=TEXT_SECONDARY, linestyle="--", linewidth=1.2)
+    ax.text(LOCKOUT_REF - 1.4, counts.max() * 0.9,
+            f"Typical lockout: after {LOCKOUT_REF} failures the account\nis locked and no later attempt should succeed",
+            fontsize=8, color=TEXT_SECONDARY, va="top")
+    ax.set_ylim(1, counts.max() * 6)
+    ax.set_xlabel("Failed attempts in a row (same user, ≤15 min apart)", color=TEXT_SECONDARY)
+    ax.set_ylabel("Number of bursts (log scale)", color=TEXT_SECONDARY)
+    ax.set_title("How many failures in a row before stopping or getting in", loc="left",
+                 color=TEXT_PRIMARY, fontsize=13)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.grid(axis="y", color=GRID_COLOR, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(TEXT_SECONDARY)
+    ax.tick_params(colors=TEXT_SECONDARY, length=0)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
 def main():
     log, emp = load_data()
 
@@ -823,6 +985,7 @@ def main():
     lines += part4_who_deleted(log, emp, gap_dates, gap_by_day)
     lines += part5_holidays(log, emp, gap_by_day)
     lines += part6_travel(log, emp)
+    lines += part7_failure_bursts(log, emp)
     FACTS_FILE.write_text("\n".join(lines))
     print(f"Wrote {FACTS_FILE.name}")
 
