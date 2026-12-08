@@ -99,7 +99,7 @@ The agent's take:
 
   To close out the Piddlesden case, I'd check with HR whether she has two work locations or a remote arrangement, and compare device or browser details between the two sets of IPs.
 - Do you agree? I agree that the Kansas cases are explained by the placeholder location and that MPiddlesden66 is worth investigating because the pattern repeats for months. However, a small correction worth pointing out is that the agent said 20 flags when in reality (based on my findings) it was actually 24. 
-## Part 7 — What we found on our own
+## Part 7 — What I found on our own
 
 I looked for whether accounts get locked after too many wrong passwords get input by counting how many failed attempts in a row each employee made, and whether they got in right after. Additionally, I investigated logins between midnight and 5 a.m. and logins before the employee hire date and found none.
 
